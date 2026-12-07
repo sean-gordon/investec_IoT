@@ -129,6 +129,22 @@ def validate_custom_variables(items: Any) -> tuple[list[dict[str, str]], str | N
     return clean, None
 
 
+def validate_screens(items: Any, max_screens: int = 10) -> tuple[list[dict[str, str]], str | None]:
+    """Check display screens: list of {"name", "template"}. Returns (clean list, error or None)."""
+    if not isinstance(items, list) or not items:
+        return [], "Add at least one screen"
+    if len(items) > max_screens:
+        return [], f"At most {max_screens} screens"
+    clean: list[dict[str, str]] = []
+    for i, item in enumerate(items, start=1):
+        name = str((item or {}).get("name", "")).strip()[:30] or f"Screen {i}"
+        template = str((item or {}).get("template", "")).strip()
+        if not template:
+            return [], f"Screen '{name}' has no formula"
+        clean.append({"name": name, "template": template})
+    return clean, None
+
+
 def validate_display(raw: Any) -> tuple[str, str | None]:
     """Return (text for the display, error or None).
 

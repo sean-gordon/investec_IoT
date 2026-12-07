@@ -158,6 +158,28 @@ Open **Investec Display** in the Home Assistant sidebar.
 
 Changed your mind? Click **Revert** before saving, or load the **Daily budget used** example to go back to the original.
 
+**Add more screens**
+
+You can have up to 10 screens, each showing something different. The tabs at the top of the **Screens** box are your screens.
+
+1. Click **+ Add screen**.
+2. Type a name for it, for example `Days to payday`.
+3. Load an example or write a formula. The preview shows the result.
+4. Click **Save**.
+
+Click a tab to edit that screen. A green dot marks the screen on the display right now. **Show on display** puts the selected screen on the display straight away, and **Remove screen** deletes it (click **Save** to keep the change).
+
+**Choose what the button does**
+
+In the **Button** box, pick one and click **Save**:
+
+- **Turns the screen off and on:** each press switches the display off (it shows `OFF`) and back on. This works even if Home Assistant is offline.
+- **Shows the next screen:** each press moves to the next screen, and after the last one it starts again at screen 1.
+
+The first time you choose **Shows the next screen**, update the display once so it knows about this setting: open **ESPHome Device Builder**, then on the **Investec Outlook** card click **Install** and **Wirelessly**. Use the latest [`investec-outlook.yaml`](../ESP32/esphome/investec-outlook.yaml) from this project (copy the part from `captive_portal:` to the end over your own, so your Wi-Fi settings stay). Until then the page shows a reminder.
+
+You can also change screens from anywhere in Home Assistant with the **Screen** setting on the Investec Display device, for example in an automation that shows days to payday at night.
+
 **Test with a pretend balance**
 
 In the **Test mode** box, tick **Use the test balance**, type an amount and click **Set test balance**. The preview and the screen now use that amount instead of your real balance, so you can see how today's spending would look with more or less money. Untick it to go back to your real numbers.
@@ -169,7 +191,7 @@ In the **Test mode** box, tick **Use the test balance**, type an amount and clic
   ![The Configure cog](images/investec-display-configure.png)
 
 - Change the screen brightness: **Settings > Devices & services > ESPHome > Investec Outlook**, then **Display brightness**.
-- Turn the screen off: press the button on the board, or switch off **Screen** on the Investec Outlook device.
+- Turn the screen off: press the button on the board (when it is set to turn the screen off), or switch off **Screen** on the Investec Outlook device.
 
 ## 8. Make your own
 
@@ -252,7 +274,8 @@ A variable can use the ones listed above it. If one shows "error", hover over it
 | What you see | What to do |
 | --- | --- |
 | The screen shows `----` | The screen is on but Home Assistant has not sent a number yet. Check part 6, and that the automation is switched on. |
-| The screen shows `OFF` | It has been turned off. Press the button. |
+| The screen shows `OFF` | It has been turned off. Press the button, or switch on **Screen** on the Investec Outlook device. |
+| The button does not change screens | Check the **Button** box on the Investec Display page is set to **Shows the next screen** and saved. If the page shows a reminder to update the display, install the latest firmware as described in part 7. |
 | The screen shows `Err` | Your formula gives something the screen cannot show. Open the Investec Display page; the preview says what is wrong. |
 | The screen shows `0` all day | Card purchases can take a few minutes to appear at Investec, and Home Assistant checks every 10 minutes. If it stays at 0, check that you ticked the right account in part 5. |
 | The number seems far too low | A credit card might be ticked. Its credit limit counts as money to spend. Untick it under **Configure**. |

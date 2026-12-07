@@ -12,6 +12,18 @@ CONF_PAYDAY = "payday"
 CONF_WEEKEND_SHIFT = "weekend_shift"
 CONF_TEMPLATE = "template"
 CONF_CUSTOM_VARIABLES = "custom_variables"
+CONF_SCREENS = "screens"                  # Up to 10 {"name", "template"}; the button can cycle them
+CONF_BUTTON_MODE = "button_mode"          # BUTTON_MODE_OFF or BUTTON_MODE_CYCLE
+CONF_BUTTON_ENTITY = "button_entity"      # The display's physical button (binary_sensor)
+CONF_SCREEN_SWITCH = "screen_switch"      # The display's Screen on/off switch
+CONF_BUTTON_CONTROL_SWITCH = "button_control_switch"  # Firmware switch: button turns the screen off
+
+BUTTON_MODE_OFF = "screen_off"
+BUTTON_MODE_CYCLE = "cycle"
+MAX_SCREENS = 10
+DEFAULT_BUTTON_ENTITY = "binary_sensor.investec_outlook_button"
+DEFAULT_SCREEN_SWITCH = "switch.investec_outlook_screen"
+DEFAULT_BUTTON_CONTROL_SWITCH = "switch.investec_outlook_button_controls_screen"
 
 PROD_BASE = "https://openapi.investec.com"
 SANDBOX_BASE = "https://openapisandbox.investec.com"

@@ -32,7 +32,12 @@ def _settings_schema(accounts: list[dict[str, Any]], defaults: dict[str, Any]) -
             selector.NumberSelector(selector.NumberSelectorConfig(min=1, max=31, step=1,
                                                                   mode=selector.NumberSelectorMode.BOX)),
         vol.Required(CONF_WEEKEND_SHIFT, default=defaults.get(CONF_WEEKEND_SHIFT, True)): bool,
-        # The display script: a Jinja template that must return 4 characters or fewer.
+    })
+
+
+def _setup_schema(accounts: list[dict[str, Any]], defaults: dict[str, Any]) -> vol.Schema:
+    """First-time setup also asks for the first screen's formula; later it is edited on the page."""
+    return _settings_schema(accounts, defaults).extend({
         vol.Required(CONF_TEMPLATE, default=defaults.get(CONF_TEMPLATE, DEFAULT_TEMPLATE)):
             selector.TemplateSelector(),
     })
@@ -95,7 +100,7 @@ class InvestecBudgetConfigFlow(ConfigFlow, domain=DOMAIN):
                                                options=_clean(user_input))
             errors[CONF_TEMPLATE] = err
         return self.async_show_form(step_id="settings", errors=errors,
-                                    data_schema=_settings_schema(self._accounts, user_input or {}))
+                                    data_schema=_setup_schema(self._accounts, user_input or {}))
 
     @staticmethod
     @callback
@@ -107,10 +112,8 @@ class InvestecBudgetOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            if not (err := _template_error(self.hass, user_input[CONF_TEMPLATE])):
-                # Keep options the form does not show (e.g. custom variables from the page).
-                return self.async_create_entry(data={**self.config_entry.options, **_clean(user_input)})
-            errors[CONF_TEMPLATE] = err
+            # Keep options the form does not show (screens, variables, button mode from the page).
+            return self.async_create_entry(data={**self.config_entry.options, **_clean(user_input)})
         coordinator = getattr(self.config_entry, "runtime_data", None)
         accounts = coordinator.accounts if coordinator and coordinator.accounts else []
         if not accounts:  # Integration not loaded yet: ask Investec directly.

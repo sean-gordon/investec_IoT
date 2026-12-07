@@ -16,7 +16,8 @@ from homeassistant.util import dt as dt_util
 
 from .api import InvestecApiError, InvestecAuthError, InvestecClient
 from .budget import budget_period, simplify_transaction, spend_between, validate_display
-from .const import (CONF_ACCOUNTS, CONF_CUSTOM_VARIABLES, CONF_PAYDAY, CONF_TEMPLATE, CONF_WEEKEND_SHIFT,
+from .const import (CONF_ACCOUNTS, CONF_CUSTOM_VARIABLES, CONF_PAYDAY, CONF_SCREENS, CONF_TEMPLATE,
+                    CONF_WEEKEND_SHIFT,
                     DEFAULT_PAYDAY,
                     DEFAULT_SCAN_INTERVAL, DEFAULT_TEMPLATE, DEFAULT_TEST_BALANCE, DOMAIN,
                     EXCLUDED_TRANSACTION_TYPES)
@@ -33,6 +34,8 @@ class DisplayResult:
     variables: dict[str, Any] = field(default_factory=dict)
     custom: dict[str, Any] = field(default_factory=dict)          # name -> value of each user variable
     custom_errors: dict[str, str] = field(default_factory=dict)   # name -> error, for variables that failed
+    screen_index: int = 0                                          # Which screen produced this value
+    screen_name: str = ""
 
 
 class InvestecBudgetCoordinator(DataUpdateCoordinator[DisplayResult]):
@@ -46,6 +49,7 @@ class InvestecBudgetCoordinator(DataUpdateCoordinator[DisplayResult]):
         self._fetched: dict[str, Any] | None = None
         self.diagnostics: dict[str, Any] = {}
         self.last_options: dict[str, Any] = {}
+        self.active_screen = 0          # Index into screens; restored by the Screen select entity
 
     # ---------- template ----------
 
@@ -108,11 +112,35 @@ class InvestecBudgetCoordinator(DataUpdateCoordinator[DisplayResult]):
         return DisplayResult(value, error, str(raw).strip()[:100], base, custom, custom_errors)
 
     @property
+    def screens(self) -> list[dict[str, str]]:
+        """The saved screens. Before screens existed there was one template; it becomes screen 1."""
+        saved = self.config_entry.options.get(CONF_SCREENS)
+        if saved:
+            return [dict(s) for s in saved]
+        return [{"name": "Screen 1",
+                 "template": self.config_entry.options.get(CONF_TEMPLATE) or DEFAULT_TEMPLATE}]
+
+    @property
     def template_source(self) -> str:
-        return self.config_entry.options.get(CONF_TEMPLATE) or DEFAULT_TEMPLATE
+        """The formula of the screen being shown."""
+        return self.screens[self.active_index]["template"]
+
+    @property
+    def active_index(self) -> int:
+        return min(max(self.active_screen, 0), len(self.screens) - 1)
+
+    def set_screen(self, index: int) -> None:
+        self.active_screen = index % len(self.screens)
+        self.recalculate()
+
+    def next_screen(self) -> None:
+        self.set_screen(self.active_index + 1)
 
     def _render(self) -> DisplayResult:
-        return self.render_source(self.template_source)
+        result = self.render_source(self.template_source)
+        result.screen_index = self.active_index
+        result.screen_name = self.screens[self.active_index]["name"]
+        return result
 
     def recalculate(self) -> None:
         """Re-render with the last fetched data (no API call). Used by the test controls."""

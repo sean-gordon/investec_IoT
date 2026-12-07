@@ -26,7 +26,10 @@ class InvestecDisplayPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._state = null;
-    this._draft = "";
+    this._draft = "";          // Formula of the selected screen, as typed
+    this._screens = [];        // Draft list of {name, template}
+    this._sel = 0;             // Screen being edited
+    this._mode = "screen_off"; // Draft button mode
     this._draftVars = [];
     this._preview = null;
     this._status = "";
@@ -61,16 +64,48 @@ class InvestecDisplayPanel extends HTMLElement {
   async _load(keepDraft = false) {
     try {
       this._state = await this._ws("state");
-      if (!keepDraft) {
-        this._draft = this._state.template;
-        this._draftVars = (this._state.custom_variables || []).map((v) => ({ ...v }));
-      }
+      if (!keepDraft) this._resetDrafts();
       this._error = null;
     } catch (err) {
       this._error = err.message || String(err);
     }
     this._renderAll();
     if (this._state) this._runPreview();
+  }
+
+  _resetDrafts() {
+    const st = this._state;
+    this._screens = (st.screens || [{ name: "Screen 1", template: st.template }]).map((x) => ({ ...x }));
+    this._sel = Math.min(st.active_screen || 0, this._screens.length - 1);
+    this._draft = this._screens[this._sel].template;
+    this._mode = st.button_mode || "screen_off";
+    this._draftVars = (st.custom_variables || []).map((v) => ({ ...v }));
+  }
+
+  _syncDraft() {
+    if (this._screens[this._sel]) this._screens[this._sel].template = this._draft;
+  }
+
+  _selectScreen(i) {
+    this._syncDraft();
+    this._sel = i;
+    this._draft = this._screens[i].template;
+    const ta = this.shadowRoot.getElementById("editor");
+    if (ta) ta.value = this._draft;
+    this._renderScreens();
+    this._renderDirty();
+    this._runPreview();
+  }
+
+  async _showOnDisplay() {
+    const saved = (this._state.screens || [])[this._sel];
+    if (!saved || JSON.stringify(saved) !== JSON.stringify(this._screens[this._sel])) {
+      this._setStatus("Save this screen first, then show it on the display.", true);
+      return;
+    }
+    await this._ws("set_screen", { index: this._sel });
+    this._setStatus(`The display now shows "${this._screens[this._sel].name}".`);
+    await this._load(true);
   }
 
   _schedulePreview() {
@@ -90,7 +125,9 @@ class InvestecDisplayPanel extends HTMLElement {
   async _save() {
     this._setStatus("Saving...");
     try {
-      const res = await this._ws("save", { template: this._draft, custom_variables: this._draftVars });
+      this._syncDraft();
+      const res = await this._ws("save", { screens: this._screens, button_mode: this._mode,
+                                           custom_variables: this._draftVars });
       this._setStatus(res.error ? `Saved. The screen will show Err: ${res.error}` : `Saved. The screen now shows ${res.value}.`);
       await this._load(true);
     } catch (err) {
@@ -184,6 +221,12 @@ class InvestecDisplayPanel extends HTMLElement {
         label.switch { display:flex; align-items:center; gap:8px; cursor:pointer; }
         table.vars-edit td { vertical-align:middle; }
         table.vars-edit td.num code { font-size:14px; }
+        .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+        .tab { background:var(--secondary-background-color); color:var(--primary-text-color); border:1px solid var(--divider-color);
+               border-radius:16px; padding:6px 12px; font-size:13px; }
+        .tab.sel { background:var(--primary-color); color:var(--text-primary-color, #fff); border-color:var(--primary-color); }
+        .tab .val { font-family:ui-monospace, Consolas, monospace; opacity:.8; margin-left:6px; }
+        .tab .live { color:#4caf50; margin-left:4px; }
       </style>
       <header>
         <h1>Investec Display</h1>
@@ -210,7 +253,15 @@ class InvestecDisplayPanel extends HTMLElement {
     body.innerHTML = `
       <main>
         <div class="card">
-          <h2>Display script</h2>
+          <h2>Screens</h2>
+          <p class="hint">Up to ${s.max_screens || 10} screens, each with its own formula. The display shows one at a time;
+            the button can cycle through them (see Button below).</p>
+          <div id="screenTabs" class="tabs"></div>
+          <div class="row">
+            <input id="screenName" class="grow" maxlength="30" placeholder="Screen name">
+            <button id="showNow" class="secondary" title="Show this screen on the display now">Show on display</button>
+            <button id="removeScreen" class="secondary">Remove screen</button>
+          </div>
           <div class="row">
             <select id="examples" class="grow"><option value="">Load an example...</option>${ex}</select>
           </div>
@@ -231,6 +282,18 @@ class InvestecDisplayPanel extends HTMLElement {
           <div class="card">
             <h2>Preview</h2>
             <div id="preview"></div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h2>Button</h2>
+            <label class="switch"><input type="radio" name="bmode" value="screen_off" ${this._mode !== "cycle" ? "checked" : ""}>
+              Turns the screen off and on</label>
+            <label class="switch" style="margin-top:6px"><input type="radio" name="bmode" value="cycle" ${this._mode === "cycle" ? "checked" : ""}>
+              Shows the next screen</label>
+            <div class="hint" style="margin-top:8px">${!s.button?.found
+              ? `<span class="err">The display's button (${esc(s.button?.entity)}) was not found in Home Assistant.</span>`
+              : (!s.button?.control_found
+                ? `<span class="err">To use "Shows the next screen", update the display: ESPHome Device Builder, Investec Outlook, Install, Wirelessly.</span>`
+                : "Click Save to apply. Turning the screen off works even if Home Assistant is offline.")}</div>
           </div>
           <div class="card" style="margin-top:16px">
             <h2>Test mode</h2>
@@ -287,14 +350,30 @@ class InvestecDisplayPanel extends HTMLElement {
       if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); this._save(); }
     });
     this.shadowRoot.getElementById("save").addEventListener("click", () => this._save());
-    this.shadowRoot.getElementById("revert").addEventListener("click", () => {
-      this._draft = this._state.template;
-      this._draftVars = (this._state.custom_variables || []).map((v) => ({ ...v }));
-      ta.value = this._draft;
-      this._renderCustomVars();
+    const nameEl = this.shadowRoot.getElementById("screenName");
+    nameEl.addEventListener("input", () => {
+      this._screens[this._sel].name = nameEl.value;
+      this._renderScreens(false);
       this._renderDirty();
+    });
+    this.shadowRoot.getElementById("removeScreen").addEventListener("click", () => {
+      if (this._screens.length <= 1) return;
+      this._syncDraft();
+      this._screens.splice(this._sel, 1);
+      this._selectScreen(Math.max(0, this._sel - 1));
+      this._setStatus("Screen removed. Click Save to keep the change.");
+    });
+    this.shadowRoot.getElementById("showNow").addEventListener("click", () => this._showOnDisplay());
+    this.shadowRoot.querySelectorAll('input[name="bmode"]').forEach((r) => r.addEventListener("change", (e) => {
+      this._mode = e.target.value;
+      this._renderDirty();
+      this._setStatus("Click Save to apply the button setting.");
+    }));
+    this.shadowRoot.getElementById("revert").addEventListener("click", () => {
+      this._resetDrafts();
+      this._renderAll();
       this._runPreview();
-      this._setStatus("Reverted to the saved script and variables.");
+      this._setStatus("Reverted to the saved screens, button setting and variables.");
     });
     this.shadowRoot.getElementById("examples").addEventListener("change", (e) => {
       const ex = this._state.examples[e.target.value];
@@ -303,6 +382,10 @@ class InvestecDisplayPanel extends HTMLElement {
       this._draft = ex.template;
       ta.value = ex.template;
       help.textContent = ex.description;
+      // Name an unnamed screen after the example.
+      if (/^Screen \d+$/.test(this._screens[this._sel].name)) this._screens[this._sel].name = ex.name.slice(0, 30);
+      this._syncDraft();
+      this._renderScreens();
       this._renderDirty();
       this._runPreview();
       this._setStatus(`Loaded "${ex.name}". Click Save to use it.`);
@@ -331,6 +414,7 @@ class InvestecDisplayPanel extends HTMLElement {
       this._txFilter = e.target.value;
       this._renderTransactions();
     });
+    this._renderScreens();
     this._renderDirty();
     this._renderCustomVars();
     this._renderVariables();
@@ -339,9 +423,37 @@ class InvestecDisplayPanel extends HTMLElement {
     this._renderPreview();
   }
 
+  _renderScreens(updateName = true) {
+    const el = this.shadowRoot.getElementById("screenTabs");
+    if (!el) return;
+    const st = this._state, vals = st.screen_values || [], max = st.max_screens || 10;
+    el.innerHTML = this._screens.map((x, i) => {
+      const same = JSON.stringify((st.screens || [])[i]) === JSON.stringify(x);  // Unchanged since saving
+      const v = vals[i] && same ? vals[i].value : "";
+      const live = i === st.active_screen && same ? '<span class="live" title="On the display now">&#9679;</span>' : "";
+      return `<button class="tab ${i === this._sel ? "sel" : ""}" data-tab="${i}">${i + 1}. ${esc(x.name || "Screen")}` +
+             `${v ? `<span class="val">${esc(v)}</span>` : ""}${live}</button>`;
+    }).join("") + (this._screens.length < max ? '<button class="tab" id="addScreen">+ Add screen</button>' : "");
+    el.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => this._selectScreen(Number(b.dataset.tab))));
+    el.querySelector("#addScreen")?.addEventListener("click", () => {
+      this._syncDraft();
+      this._screens.push({ name: `Screen ${this._screens.length + 1}`, template: "{{ days_to_payday }}" });
+      this._selectScreen(this._screens.length - 1);
+      this._setStatus("New screen added. Write its formula or load an example, then Save.");
+    });
+    if (updateName) {
+      const nameEl = this.shadowRoot.getElementById("screenName");
+      if (nameEl) nameEl.value = this._screens[this._sel]?.name || "";
+    }
+    const rm = this.shadowRoot.getElementById("removeScreen");
+    if (rm) rm.disabled = this._screens.length <= 1;
+  }
+
   _renderDirty() {
     const el = this.shadowRoot.getElementById("dirty");
-    const dirty = this._state && (this._draft !== this._state.template ||
+    this._syncDraft();
+    const dirty = this._state && (JSON.stringify(this._screens) !== JSON.stringify(this._state.screens || []) ||
+      this._mode !== (this._state.button_mode || "screen_off") ||
       JSON.stringify(this._draftVars.filter((v) => v.name || v.template)) !==
       JSON.stringify(this._state.custom_variables || []));
     if (el) el.textContent = dirty ? "Unsaved changes" : "Saved";

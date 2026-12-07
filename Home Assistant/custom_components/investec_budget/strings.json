@@ -17,7 +17,7 @@
           "accounts": "Accounts to include",
           "payday": "Payday (day of month; 1 = calendar month)",
           "weekend_shift": "Move weekend paydays to the Friday before",
-          "template": "Display script (Jinja template, 4 characters max)"
+          "template": "First screen's formula (Jinja template, 4 characters max)"
         },
         "description": "Display script: a Home Assistant (Jinja) template that returns up to 4 characters. Variables: balance, live_balance, test_mode, accounts, transactions, spent_today, spent_cycle, days_to_payday, cycle_start, payday, today. The Investec Display page in the sidebar has a live preview, examples and your own variables."
       }
@@ -39,10 +39,9 @@
         "data": {
           "accounts": "Accounts to include",
           "payday": "Payday (day of month; 1 = calendar month)",
-          "weekend_shift": "Move weekend paydays to the Friday before",
-          "template": "Display script (Jinja template, 4 characters max)"
+          "weekend_shift": "Move weekend paydays to the Friday before"
         },
-        "description": "Display script: a Home Assistant (Jinja) template that returns up to 4 characters. Variables: balance, live_balance, test_mode, accounts, transactions, spent_today, spent_cycle, days_to_payday, cycle_start, payday, today. The Investec Display page in the sidebar has a live preview, examples and your own variables."
+        "description": "Accounts and pay cycle. The screens, formulas, button and your own variables are set on the Investec Display page in the sidebar."
       }
     },
     "abort": {

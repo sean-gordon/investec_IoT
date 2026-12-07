@@ -60,7 +60,8 @@ class InvestecSensor(CoordinatorEntity[InvestecBudgetCoordinator], SensorEntity)
     def extra_state_attributes(self) -> dict[str, Any] | None:
         data = self.coordinator.data
         if self.entity_description.key == "display_value":
-            return {"error": data.error, "template_output": data.raw}
+            return {"error": data.error, "template_output": data.raw,
+                    "screen": data.screen_name, "screen_number": data.screen_index + 1}
         if self.entity_description.key == "spent_today":
             return self.coordinator.diagnostics
         return None

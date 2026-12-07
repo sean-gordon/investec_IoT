@@ -84,7 +84,18 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
 
-# Physical button: each press toggles the screen between the value and OFF.
+  # On: the button turns the screen off and on (works even without Home Assistant).
+  # Off: the button only reports the press, and Home Assistant shows the next screen.
+  # The Investec Display page sets this for you when you choose a button mode.
+  - platform: template
+    name: "Button controls screen"
+    id: button_controls_screen
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+# Physical button: toggles the screen, or (in cycle mode) lets Home Assistant change screen.
 binary_sensor:
   - platform: gpio
     name: "Button"
@@ -97,4 +108,8 @@ binary_sensor:
     filters:
       - delayed_on_off: 40ms
     on_press:
-      - switch.toggle: screen_switch
+      - if:
+          condition:
+            switch.is_on: button_controls_screen
+          then:
+            - switch.toggle: screen_switch

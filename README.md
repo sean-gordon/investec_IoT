@@ -12,7 +12,7 @@ Home Assistant reads your balance and transactions from Investec every 10 minute
 - how much you spent at one shop
 - anything else you can work out from your balance and transactions
 
-You edit the formula on a page in Home Assistant. Pick one of the ready-made examples or write your own, and the page shows exactly what the screen will display before you save it.
+You edit the formula on a page in Home Assistant. Pick one of the ready-made examples or write your own, and the page shows exactly what the screen will display before you save it. You can set up to 10 screens and use the button on the display to flip between them, or keep the button as an off switch.
 
 Built for the Investec Programmable Banking "Make Money Move" bounty.
 
@@ -65,7 +65,7 @@ The number goes up as you spend during the day and starts again the next morning
 
 1. **Your Investec account.** Investec lets you read your own balance and transactions through its Programmable Banking feature.
 2. **Home Assistant.** It checks your account every 10 minutes and runs your formula.
-3. **The screen.** A small ESP32 board with a 4-digit LED display. It shows whatever Home Assistant sends it. A button on it turns the screen on and off.
+3. **The screen.** A small ESP32 board with a 4-digit LED display. It shows whatever Home Assistant sends it. The button on it either turns the screen on and off or moves to the next screen, whichever you choose.
 
 Your bank login details stay in Home Assistant. They are never stored in this project's files.
 
