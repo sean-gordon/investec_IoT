@@ -50,6 +50,7 @@ class InvestecBudgetCoordinator(DataUpdateCoordinator[DisplayResult]):
         self.diagnostics: dict[str, Any] = {}
         self.last_options: dict[str, Any] = {}
         self.active_screen = 0          # Index into screens; restored by the Screen select entity
+        self.display_link: Any = None   # DisplayLink, set up in __init__
 
     # ---------- template ----------
 

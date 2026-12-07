@@ -290,9 +290,9 @@ class InvestecDisplayPanel extends HTMLElement {
             <label class="switch" style="margin-top:6px"><input type="radio" name="bmode" value="cycle" ${this._mode === "cycle" ? "checked" : ""}>
               Shows the next screen</label>
             <div class="hint" style="margin-top:8px">${!s.button?.found
-              ? `<span class="err">The display's button (${esc(s.button?.entity)}) was not found in Home Assistant.</span>`
+              ? `<span class="err">No display button was found. Check the display is added to Home Assistant under ESPHome.</span>`
               : (!s.button?.control_found
-                ? `<span class="err">To use "Shows the next screen", update the display: ESPHome Device Builder, Investec Outlook, Install, Wirelessly.</span>`
+                ? `<span class="err">To use "Shows the next screen", update the display: in ESPHome Device Builder, click Install, then Wirelessly, on your display's card.</span>`
                 : "Click Save to apply. Turning the screen off works even if Home Assistant is offline.")}</div>
           </div>
           <div class="card" style="margin-top:16px">

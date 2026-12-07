@@ -12,9 +12,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import Template
 
 from .budget import VARIABLE_DESCRIPTIONS, validate_custom_variables, validate_screens
-from .const import (BUTTON_MODE_CYCLE, BUTTON_MODE_OFF, CONF_BUTTON_CONTROL_SWITCH, CONF_BUTTON_ENTITY,
-                    CONF_BUTTON_MODE, CONF_CUSTOM_VARIABLES, CONF_SCREENS, CONF_TEMPLATE,
-                    DEFAULT_BUTTON_CONTROL_SWITCH, DEFAULT_BUTTON_ENTITY, DOMAIN, MAX_SCREENS)
+from .const import (BUTTON_MODE_CYCLE, BUTTON_MODE_OFF, CONF_BUTTON_MODE, CONF_CUSTOM_VARIABLES, CONF_SCREENS,
+                    CONF_TEMPLATE, DOMAIN, MAX_SCREENS)
 from .coordinator import InvestecBudgetCoordinator
 from .examples import EXAMPLES, VARIABLE_SUGGESTIONS
 
@@ -71,8 +70,6 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 for platform, key in (("switch", "test_mode"), ("number", "test_balance"),
                                       ("sensor", "display_value"), ("select", "screen"))}
     opts = entry.options
-    button = opts.get(CONF_BUTTON_ENTITY) or DEFAULT_BUTTON_ENTITY
-    control = opts.get(CONF_BUTTON_CONTROL_SWITCH) or DEFAULT_BUTTON_CONTROL_SWITCH
     # What each screen would show right now, for the tabs on the page.
     screen_values = [{"value": r.value, "error": r.error}
                      for r in (coord.render_source(s["template"]) for s in coord.screens)]
@@ -85,8 +82,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
         "active_screen": coord.active_index,
         "max_screens": MAX_SCREENS,
         "button_mode": opts.get(CONF_BUTTON_MODE, BUTTON_MODE_OFF),
-        "button": {"entity": button, "found": hass.states.get(button) is not None,
-                   "control_entity": control, "control_found": hass.states.get(control) is not None},
+        "button": coord.display_link.status() if coord.display_link else {"found": False, "control_found": False},
         "custom_variables": coord.custom_variables,
         "variable_suggestions": VARIABLE_SUGGESTIONS,
         "variable_descriptions": VARIABLE_DESCRIPTIONS,

@@ -21,9 +21,6 @@ CONF_BUTTON_CONTROL_SWITCH = "button_control_switch"  # Firmware switch: button 
 BUTTON_MODE_OFF = "screen_off"
 BUTTON_MODE_CYCLE = "cycle"
 MAX_SCREENS = 10
-DEFAULT_BUTTON_ENTITY = "binary_sensor.investec_outlook_button"
-DEFAULT_SCREEN_SWITCH = "switch.investec_outlook_screen"
-DEFAULT_BUTTON_CONTROL_SWITCH = "switch.investec_outlook_button_controls_screen"
 
 PROD_BASE = "https://openapi.investec.com"
 SANDBOX_BASE = "https://openapisandbox.investec.com"
