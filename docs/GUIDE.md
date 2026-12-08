@@ -171,7 +171,7 @@ Click a tab to edit that screen. A green dot marks the screen on the display rig
 
 **Choose what the button does**
 
-In the **Button** box, pick one and click **Save**:
+Under the screen tabs, next to **Display button**, pick one and click **Save**:
 
 - **Turns the screen off and on:** each press switches the display off (it shows `OFF`) and back on. This works even if Home Assistant is offline.
 - **Shows the next screen:** each press moves to the next screen, and after the last one it starts again at screen 1.
@@ -275,7 +275,7 @@ A variable can use the ones listed above it. If one shows "error", hover over it
 | --- | --- |
 | The screen shows `----` | The screen is on but Home Assistant has not sent a number yet. Check part 6, and that the automation is switched on. |
 | The screen shows `OFF` | It has been turned off. Press the button, or switch on **Screen** on the Investec Outlook device. |
-| The button does not change screens | Check the **Button** box on the Investec Display page is set to **Shows the next screen** and saved. If the page shows a reminder to update the display, install the latest firmware as described in part 7. |
+| The button does not change screens | Check **Display button** (under the screen tabs on the Investec Display page) is set to **Shows the next screen** and saved. If the page shows a reminder to update the display, install the latest firmware as described in part 7. |
 | The screen shows `Err` | Your formula gives something the screen cannot show. Open the Investec Display page; the preview says what is wrong. |
 | The screen shows `0` all day | Card purchases can take a few minutes to appear at Investec, and Home Assistant checks every 10 minutes. If it stays at 0, check that you ticked the right account in part 5. |
 | The number seems far too low | A credit card might be ticked. Its credit limit counts as money to spend. Untick it under **Configure**. |

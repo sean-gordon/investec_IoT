@@ -227,6 +227,9 @@ class InvestecDisplayPanel extends HTMLElement {
         .tab.sel { background:var(--primary-color); color:var(--text-primary-color, #fff); border-color:var(--primary-color); }
         .tab .val { font-family:ui-monospace, Consolas, monospace; opacity:.8; margin-left:6px; }
         .tab .live { color:#4caf50; margin-left:4px; }
+        .button-mode { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin:10px 0 2px;
+                       padding:8px 12px; border-radius:8px; background:var(--secondary-background-color); }
+        .button-mode .label { font-weight:500; }
       </style>
       <header>
         <h1>Investec Display</h1>
@@ -254,9 +257,20 @@ class InvestecDisplayPanel extends HTMLElement {
       <main>
         <div class="card">
           <h2>Screens</h2>
-          <p class="hint">Up to ${s.max_screens || 10} screens, each with its own formula. The display shows one at a time;
-            the button can cycle through them (see Button below).</p>
+          <p class="hint">Up to ${s.max_screens || 10} screens, each with its own formula. The display shows one at a time.</p>
           <div id="screenTabs" class="tabs"></div>
+          <div class="button-mode">
+            <span class="label">Display button:</span>
+            <label class="switch"><input type="radio" name="bmode" value="screen_off" ${this._mode !== "cycle" ? "checked" : ""}>
+              Turns the screen off and on</label>
+            <label class="switch"><input type="radio" name="bmode" value="cycle" ${this._mode === "cycle" ? "checked" : ""}>
+              Shows the next screen</label>
+          </div>
+          <div class="hint">${!s.button?.found
+            ? `<span class="err">No display button was found. Check the display is added to Home Assistant under ESPHome.</span>`
+            : (!s.button?.control_found
+              ? `<span class="err">To use "Shows the next screen", update the display: in ESPHome Device Builder, click Install, then Wirelessly, on your display's card.</span>`
+              : "Click Save to apply. Turning the screen off works even if Home Assistant is offline.")}</div>
           <div class="row">
             <input id="screenName" class="grow" maxlength="30" placeholder="Screen name">
             <button id="showNow" class="secondary" title="Show this screen on the display now">Show on display</button>
@@ -282,18 +296,6 @@ class InvestecDisplayPanel extends HTMLElement {
           <div class="card">
             <h2>Preview</h2>
             <div id="preview"></div>
-          </div>
-          <div class="card" style="margin-top:16px">
-            <h2>Button</h2>
-            <label class="switch"><input type="radio" name="bmode" value="screen_off" ${this._mode !== "cycle" ? "checked" : ""}>
-              Turns the screen off and on</label>
-            <label class="switch" style="margin-top:6px"><input type="radio" name="bmode" value="cycle" ${this._mode === "cycle" ? "checked" : ""}>
-              Shows the next screen</label>
-            <div class="hint" style="margin-top:8px">${!s.button?.found
-              ? `<span class="err">No display button was found. Check the display is added to Home Assistant under ESPHome.</span>`
-              : (!s.button?.control_found
-                ? `<span class="err">To use "Shows the next screen", update the display: in ESPHome Device Builder, click Install, then Wirelessly, on your display's card.</span>`
-                : "Click Save to apply. Turning the screen off works even if Home Assistant is offline.")}</div>
           </div>
           <div class="card" style="margin-top:16px">
             <h2>Test mode</h2>
